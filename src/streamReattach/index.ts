@@ -15,10 +15,10 @@ const DiscordUtils = findByPropsLazy("getDesktopSourceFromPid");
 const logger = new Logger("StreamReattach");
 
 const PREFIX = "screen-handle:";
-// Discord meldet die Statistik einmal pro Sekunde.
+// Discord reports the stats once per second.
 const TICKS = 2;
 
-// Der Monitor, den du streamst. Bleibt gemerkt, während der Stream das Spiel zeigt.
+// The monitor being streamed. Remembered while the stream shows the game.
 let screen: { handle: string; device: string; } | undefined;
 let activeGame: { pid: number; source: string; } | undefined;
 let lastFrames: number | undefined;
@@ -53,15 +53,15 @@ function setSource(sourceId: string, message: string) {
 function showScreen(handle: string) {
     activeGame = undefined;
     screen!.handle = handle;
-    setSource(PREFIX + handle, "Stream zeigt wieder den Bildschirm");
+    setSource(PREFIX + handle, "Stream is showing your screen again");
 }
 
 function isFrozen(connectionStats: any[]) {
     const stats = connectionStats.find(c => c.context === MediaEngineStore.getGoLiveContext())?.stats?.screenshare;
     if (!stats) return false;
 
-    // Im echten Fullscreen wiederholt Discord das letzte Bild mit voller FPS, nur diese Zähler bleiben dann stehen.
-    // GDI zählt nicht mit, weil es dort neue, aber leere Bilder liefert.
+    // In exclusive fullscreen Discord repeats the last frame at full FPS, only these counters stop increasing.
+    // GDI is not counted because it delivers new but blank frames there.
     const { hybridDxgiFramesUnique = 0, hybridGraphicsCaptureFramesUnique = 0 } = stats;
     const frames = hybridDxgiFramesUnique + hybridGraphicsCaptureFramesUnique;
     const frozen = frames === lastFrames;
@@ -75,14 +75,14 @@ async function update(connectionStats: any[]) {
     if (!activeGame && !source?.startsWith(PREFIX)) return reset();
 
     const monitors = await Native.getMonitors();
-    // Stream wurde währenddessen beendet oder umgestellt
+    // The stream was stopped or switched in the meantime
     if (getSource() !== source) return;
 
     if (!activeGame) {
         const handle = source!.slice(PREFIX.length);
         const streamed = monitors.find(m => m.handle === handle);
         if (streamed) screen = { handle, device: streamed.device };
-        // Ohne bekannten Monitor lieber nichts tun, als den falschen Bildschirm zu zeigen
+        // Without a known monitor, do nothing rather than show the wrong screen
         if (screen?.handle !== handle) return;
     }
 
@@ -97,13 +97,13 @@ async function update(connectionStats: any[]) {
     const gameSource = game && DiscordUtils.getDesktopSourceFromPid(monitor.fullscreenPid);
     if (gameSource) {
         activeGame = { pid: monitor.fullscreenPid, source: gameSource };
-        setSource(gameSource, `Stream zeigt jetzt ${game.name}`);
+        setSource(gameSource, `Stream is now showing ${game.name}`);
     } else if (monitor.handle !== screen!.handle) {
         showScreen(monitor.handle);
     }
 }
 
-// Discord beendet den Stream, sobald das gezeigte Fenster schließt. Hier soll er auf dem Bildschirm weiterlaufen.
+// Discord ends the stream when the captured window closes. Here it should continue with the screen.
 function keepStreamAlive(event: any) {
     return event.type === "MEDIA_ENGINE_SET_GO_LIVE_SOURCE"
         && "endReason" in event
@@ -113,7 +113,7 @@ function keepStreamAlive(event: any) {
 
 export default definePlugin({
     name: "StreamReattach",
-    description: "Zeigt im Bildschirm-Stream automatisch das Spiel, wenn es im Fullscreen läuft, und danach wieder den Bildschirm",
+    description: "Keeps your screen share alive in fullscreen games by switching the stream to the game and back to the screen afterwards",
     authors: [{ name: "z3nle", id: 0n }],
     enabledByDefault: true,
 
@@ -124,7 +124,7 @@ export default definePlugin({
             try {
                 await update(connectionStats);
             } catch (e) {
-                logger.error("Stream konnte nicht geprüft werden", e);
+                logger.error("Failed to check the stream", e);
             } finally {
                 busy = false;
             }

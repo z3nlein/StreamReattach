@@ -2,6 +2,7 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -14,14 +15,14 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("StreamReattach Installer")]
 [assembly: AssemblyProduct("StreamReattach Installer")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 static class Program {
     [STAThread]
     static void Main(string[] args) {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
-        // --build-only <Ordner>: alles außer dem Eingriff in Discord, zum Testen
+        // --build-only <folder>: everything except touching Discord, for testing
         bool buildOnly = args.Length == 2 && args[0] == "--build-only";
         string dir = buildOnly ? Path.GetFullPath(args[1]) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Vencord-StreamReattach");
         Application.Run(new InstallerForm(dir, buildOnly));
@@ -54,10 +55,17 @@ class ActivityBar : Control {
 class InstallerForm : Form {
     const string Repo = "https://github.com/Vendicated/Vencord";
     const int CompactHeight = 520, DetailsHeight = 200;
+    static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
 
     static readonly Color Back = Color.FromArgb(24, 26, 32), Surface = Color.FromArgb(35, 38, 47), TextColor = Color.FromArgb(240, 241, 245),
         Muted = Color.FromArgb(160, 165, 178), Accent = Color.FromArgb(45, 190, 165), Error = Color.FromArgb(255, 115, 115);
-    static readonly string[] StepNames = { "Git und Node.js prüfen", "Vencord herunterladen", "StreamReattach hinzufügen", "Vencord bauen", "In Discord eintragen" };
+    static readonly string[] StepNames = {
+        T("Git und Node.js prüfen", "Check Git and Node.js"),
+        T("Vencord herunterladen", "Download Vencord"),
+        T("StreamReattach hinzufügen", "Add StreamReattach"),
+        T("Vencord bauen", "Build Vencord"),
+        T("In Discord eintragen", "Install into Discord")
+    };
 
     readonly string dir;
     readonly bool buildOnly;
@@ -75,6 +83,8 @@ class InstallerForm : Form {
     [DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
+    static string T(string german, string english) { return German ? german : english; }
+
     public InstallerForm(string dir, bool buildOnly) {
         this.dir = dir;
         this.buildOnly = buildOnly;
@@ -91,7 +101,7 @@ class InstallerForm : Form {
         ClientSize = new Size(520, CompactHeight);
 
         AddLabel("StreamReattach", 28, 20, 464, 38, TextColor).Font = new Font("Segoe UI Semibold", 18f);
-        AddLabel("Damit dein Discord-Stream auch in Fullscreen-Spielen weiterläuft.", 30, 60, 464, 22, Muted);
+        AddLabel(T("Damit dein Discord-Stream auch in Fullscreen-Spielen weiterläuft.", "Keeps your Discord stream running in fullscreen games."), 30, 60, 464, 22, Muted);
 
         Panel card = new Panel { BackColor = Surface, Bounds = new Rectangle(28, 96, 464, 184) };
         for (int i = 0; i < StepNames.Length; i++) {
@@ -111,9 +121,9 @@ class InstallerForm : Form {
         action.Click += delegate { if (onAction != null) onAction(); };
         Controls.Add(action);
 
-        detailsLink = AddLink("Details anzeigen", 28, 478, 150);
+        detailsLink = AddLink(T("Details anzeigen", "Show details"), 28, 478, 150);
         detailsLink.LinkClicked += delegate { ToggleDetails(); };
-        copyLink = AddLink("Details kopieren", 342, 478, 150);
+        copyLink = AddLink(T("Details kopieren", "Copy details"), 342, 478, 150);
         copyLink.TextAlign = ContentAlignment.TopRight;
         copyLink.Visible = false;
         copyLink.LinkClicked += delegate { if (log.TextLength > 0) Clipboard.SetText(log.Text); };
@@ -126,8 +136,10 @@ class InstallerForm : Form {
 
         ShowSteps(-1, false);
         status.ForeColor = Muted;
-        status.Text = "Lädt Vencord von " + Repo.Substring(8) + " nach\n" + dir + "\n\nVencord ist kein offizielles Discord-Programm und verstößt gegen Discords Regeln. Das Risiko für deinen Account trägst du selbst.";
-        SetAction("Installieren", StartInstall);
+        status.Text = T("Lädt Vencord von ", "Downloads Vencord from ") + Repo.Substring(8) + T(" nach\n", " to\n") + dir + "\n\n" +
+            T("Vencord ist kein offizielles Discord-Programm und verstößt gegen Discords Regeln. Das Risiko für deinen Account trägst du selbst.",
+              "Vencord is not an official Discord program and violates Discord's terms. You use it at your own risk.");
+        SetAction(T("Installieren", "Install"), StartInstall);
         ActiveControl = action;
     }
 
@@ -140,7 +152,7 @@ class InstallerForm : Form {
     protected override void OnFormClosing(FormClosingEventArgs e) {
         base.OnFormClosing(e);
         if (!working) return;
-        if (e.CloseReason == CloseReason.UserClosing && MessageBox.Show(this, "Die Installation läuft noch. Wirklich abbrechen?", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) {
+        if (e.CloseReason == CloseReason.UserClosing && MessageBox.Show(this, T("Die Installation läuft noch. Wirklich abbrechen?", "The installation is still running. Cancel it?"), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) {
             e.Cancel = true;
             return;
         }
@@ -165,14 +177,14 @@ class InstallerForm : Form {
     void ToggleDetails() {
         log.Visible = copyLink.Visible = !log.Visible;
         log.ScrollToCaret();
-        detailsLink.Text = log.Visible ? "Details ausblenden" : "Details anzeigen";
+        detailsLink.Text = log.Visible ? T("Details ausblenden", "Hide details") : T("Details anzeigen", "Show details");
         ClientSize = new Size(ClientSize.Width, log.Visible ? log.Bottom + bar.Left : detailsLink.Bottom + bar.Left / 2);
     }
 
     void SetAction(string text, Action handler) {
         onAction = handler;
         action.Text = text;
-        // Nicht Enabled = false: Windows zeichnet die Schrift dann fast unsichtbar
+        // Not Enabled = false: Windows would draw the text almost invisible
         action.BackColor = action.FlatAppearance.MouseOverBackColor = action.FlatAppearance.MouseDownBackColor = handler != null ? Accent : Surface;
         action.ForeColor = handler != null ? Back : Muted;
         action.Cursor = handler != null ? Cursors.Hand : Cursors.Default;
@@ -186,7 +198,7 @@ class InstallerForm : Form {
         }
     }
 
-    // Ab hier läuft alles in einem eigenen Thread, Änderungen am Fenster gehen über Ui()
+    // From here on everything runs in its own thread, changes to the window go through Ui()
     void Ui(Action change) { Invoke(change); }
 
     void StartInstall() {
@@ -195,8 +207,8 @@ class InstallerForm : Form {
         log.Clear();
         ShowSteps(-1, false);
         status.ForeColor = TextColor;
-        status.Text = "Starte ...";
-        SetAction("Wird installiert ...", null);
+        status.Text = T("Starte ...", "Starting ...");
+        SetAction(T("Wird installiert ...", "Installing ..."), null);
         bar.Start();
         new Thread(delegate() {
             string error = null;
@@ -205,7 +217,7 @@ class InstallerForm : Form {
             } catch (SetupException e) {
                 error = e.Message;
             } catch (Exception e) {
-                error = "Unerwarteter Fehler: " + e.Message;
+                error = T("Unerwarteter Fehler: ", "Unexpected error: ") + e.Message;
                 Log(e.ToString());
             }
             working = false;
@@ -216,21 +228,21 @@ class InstallerForm : Form {
     void Finish(string error) {
         bar.Stop(error == null);
         if (error != null) {
-            Log("Abgebrochen: " + error);
+            Log(T("Abgebrochen: ", "Aborted: ") + error);
             ShowSteps(step, true);
             status.ForeColor = Error;
             status.Text = error;
-            SetAction("Erneut versuchen", StartInstall);
+            SetAction(T("Erneut versuchen", "Try again"), StartInstall);
             return;
         }
         ShowSteps(buildOnly ? StepNames.Length - 1 : StepNames.Length, false);
         if (buildOnly) {
-            status.Text = "Build fertig. Discord wurde nicht verändert.";
-            SetAction("Schließen", Close);
+            status.Text = T("Build fertig. Discord wurde nicht verändert.", "Build finished. Discord was not changed.");
+            SetAction(T("Schließen", "Close"), Close);
             return;
         }
-        status.Text = "Fertig! StreamReattach ist schon eingeschaltet.\n\nLösche diesen Ordner nicht, Discord lädt Vencord von dort:\n" + dir;
-        SetAction("Discord starten", delegate {
+        status.Text = T("Fertig! StreamReattach ist schon eingeschaltet.\n\nLösche diesen Ordner nicht, Discord lädt Vencord von dort:\n", "Done! StreamReattach is already enabled.\n\nDo not delete this folder, Discord loads Vencord from there:\n") + dir;
+        SetAction(T("Discord starten", "Start Discord"), delegate {
             Process.Start(Path.Combine(DiscordRoot(), "Update.exe"), "--processStart Discord.exe");
             Close();
         });
@@ -239,25 +251,25 @@ class InstallerForm : Form {
     void Install() {
         if (!buildOnly) {
             if (new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))
-                throw new SetupException("Bitte starte das Programm normal, nicht als Administrator.");
+                throw new SetupException(T("Bitte starte das Programm normal, nicht als Administrator.", "Please start this program normally, not as administrator."));
             if (NewestDiscord() == null)
-                throw new SetupException("Discord wurde nicht gefunden. Installiere zuerst das normale Discord von discord.com.");
+                throw new SetupException(T("Discord wurde nicht gefunden. Installiere zuerst das normale Discord von discord.com.", "Discord was not found. Install the regular Discord from discord.com first."));
         }
 
-        Step(0, "Prüfe, ob Git und Node.js da sind ...");
+        Step(0, T("Prüfe, ob Git und Node.js da sind ...", "Checking for Git and Node.js ..."));
         Require("git", "Git", "Git.Git", "https://git-scm.com");
         Require("node", "Node.js", "OpenJS.NodeJS.LTS", "https://nodejs.org");
         Match node = Regex.Match(Run("node", "--version", Path.GetTempPath()), @"v(\d+)");
         if (!node.Success || int.Parse(node.Groups[1].Value) < 22)
-            throw new SetupException("Node.js 22 oder neuer wird gebraucht. Aktualisiere es über https://nodejs.org und versuch es nochmal.");
+            throw new SetupException(T("Node.js 22 oder neuer wird gebraucht. Aktualisiere es über https://nodejs.org und versuch es nochmal.", "Node.js 22 or newer is required. Update it from https://nodejs.org and try again."));
 
-        Step(1, "Lade Vencord herunter ...");
+        Step(1, T("Lade Vencord herunter ...", "Downloading Vencord ..."));
         if (Directory.Exists(Path.Combine(dir, ".git"))) {
             Run("git", "pull --ff-only", dir);
         } else {
             if (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any())
-                throw new SetupException("Dieser Ordner existiert schon und ist nicht leer:\n" + dir + "\nBenenne ihn um und versuch es nochmal.");
-            // Erst vollständig laden, dann umbenennen: ein Abbruch hinterlässt so kein halbes Vencord
+                throw new SetupException(T("Dieser Ordner existiert schon und ist nicht leer:\n", "This folder already exists and is not empty:\n") + dir + T("\nBenenne ihn um und versuch es nochmal.", "\nRename it and try again."));
+            // Download completely, then rename, so cancelling never leaves half a Vencord behind
             string download = dir + ".download";
             if (Directory.Exists(download)) Run("cmd.exe", "/d /c rd /s /q \"" + download + "\"", Path.GetTempPath());
             Run("git", "clone --quiet --filter=blob:none " + Repo + " \"" + download + "\"", Path.GetTempPath());
@@ -265,34 +277,34 @@ class InstallerForm : Form {
             Directory.Move(download, dir);
         }
 
-        Step(2, "Füge StreamReattach hinzu ...");
+        Step(2, T("Füge StreamReattach hinzu ...", "Adding StreamReattach ..."));
         string plugin = Path.Combine(dir, "src", "userplugins", "streamReattach");
         Directory.CreateDirectory(plugin);
         Extract("index.ts", plugin);
         Extract("native.ts", plugin);
 
-        Step(3, "Baue Vencord. Das dauert ein bis zwei Minuten ...");
+        Step(3, T("Baue Vencord. Das dauert ein bis zwei Minuten ...", "Building Vencord. This takes a minute or two ..."));
         Match pnpm = Regex.Match(File.ReadAllText(Path.Combine(dir, "package.json")), "\"packageManager\"\\s*:\\s*\"(pnpm@[0-9.]+)");
-        if (!pnpm.Success) throw new SetupException("Vencord hat sich geändert, die pnpm-Version steht nicht mehr in package.json.");
+        if (!pnpm.Success) throw new SetupException(T("Vencord hat sich geändert, die pnpm-Version steht nicht mehr in package.json.", "Vencord has changed, package.json no longer contains the pnpm version."));
         string npx = "/d /c npx --yes " + pnpm.Groups[1].Value + " ";
         Run("cmd.exe", npx + "install --frozen-lockfile", dir);
         Run("cmd.exe", npx + "build", dir);
         if (!File.ReadAllText(Path.Combine(dir, "dist", "renderer.js")).Contains("StreamReattach"))
-            throw new SetupException("Das Plugin fehlt im fertigen Build.");
+            throw new SetupException(T("Das Plugin fehlt im fertigen Build.", "The plugin is missing from the finished build."));
         if (buildOnly) return;
 
-        Step(4, "Trage Vencord in Discord ein ...");
+        Step(4, T("Trage Vencord in Discord ein ...", "Installing Vencord into Discord ..."));
         WaitForDiscordExit();
         Run("node", "scripts/runInstaller.mjs -- -install -branch stable", dir);
-        // runInstaller.mjs meldet Fehler nicht über den Exit-Code
-        if (!IsPatched()) throw new SetupException("Vencord wurde nicht in Discord eingetragen. Unter „Details anzeigen“ steht, warum.");
+        // runInstaller.mjs does not report errors through its exit code
+        if (!IsPatched()) throw new SetupException(T("Vencord wurde nicht in Discord eingetragen. Unter „Details anzeigen“ steht, warum.", "Vencord was not installed into Discord. See “Show details” for the reason."));
     }
 
     void WaitForDiscordExit() {
         if (Process.GetProcessesByName("Discord").Length == 0) return;
         Ui(delegate {
-            status.Text = "Discord läuft noch und muss dafür kurz beendet werden. Falls du gerade in einem Anruf bist, fliegst du dabei raus.";
-            SetAction("Discord beenden und weiter", delegate {
+            status.Text = T("Discord läuft noch und muss dafür kurz beendet werden. Falls du gerade in einem Anruf bist, fliegst du dabei raus.", "Discord is still running and has to be closed for this. If you are in a call, you will be disconnected.");
+            SetAction(T("Discord beenden und weiter", "Close Discord and continue"), delegate {
                 foreach (Process process in Process.GetProcessesByName("Discord")) {
                     try { process.Kill(); } catch (Exception e) { Log(e.Message); }
                 }
@@ -300,8 +312,8 @@ class InstallerForm : Form {
         });
         while (Process.GetProcessesByName("Discord").Length > 0) Thread.Sleep(300);
         Ui(delegate {
-            status.Text = "Trage Vencord in Discord ein ...";
-            SetAction("Wird installiert ...", null);
+            status.Text = T("Trage Vencord in Discord ein ...", "Installing Vencord into Discord ...");
+            SetAction(T("Wird installiert ...", "Installing ..."), null);
         });
     }
 
@@ -319,27 +331,29 @@ class InstallerForm : Form {
 
     bool IsPatched() {
         string asar = Path.Combine(NewestDiscord(), "resources", "app.asar");
-        // Das echte app.asar ist mehrere MB groß, das von Vencord nur ein paar hundert Bytes
+        // The real app.asar is several MB, the one from Vencord only a few hundred bytes
         if (!File.Exists(asar) || new FileInfo(asar).Length > 100000) return false;
         string expected = Path.Combine(dir, "dist", "patcher.js").Replace("\\", "\\\\");
         return File.ReadAllText(asar).IndexOf(expected, StringComparison.OrdinalIgnoreCase) >= 0;
     }
 
     void Require(string command, string name, string wingetId, string url) {
-        if (Exists(command)) { Log(name + " gefunden."); return; }
+        if (Exists(command)) { Log(name + T(" gefunden.", " found.")); return; }
         bool install = false;
         if (Exists("winget"))
             Ui(delegate {
-                install = MessageBox.Show(this, name + " fehlt auf diesem PC und wird zum Bauen gebraucht.\n\nJetzt über winget (Microsoft) installieren? Mit „Ja“ stimmst du den Lizenzbedingungen von " + name + " und winget zu.\n\nMehr Infos: " + url, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
+                install = MessageBox.Show(this, string.Format(T(
+                    "{0} fehlt auf diesem PC und wird zum Bauen gebraucht.\n\nJetzt über winget (Microsoft) installieren? Mit „Ja“ stimmst du den Lizenzbedingungen von {0} und winget zu.\n\nMehr Infos: {1}",
+                    "{0} is missing on this PC and is needed for building.\n\nInstall it now with winget (Microsoft)? By choosing “Yes” you accept the license terms of {0} and winget.\n\nMore info: {1}"), name, url), Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
             });
-        if (!install) throw new SetupException(name + " wird gebraucht. Installiere es von " + url + " und versuch es nochmal.");
-        Ui(delegate { status.Text = "Installiere " + name + ". Windows fragt dabei eventuell nach Erlaubnis ..."; });
+        if (!install) throw new SetupException(string.Format(T("{0} wird gebraucht. Installiere es von {1} und versuch es nochmal.", "{0} is required. Install it from {1} and try again."), name, url));
+        Ui(delegate { status.Text = string.Format(T("Installiere {0}. Windows fragt dabei eventuell nach Erlaubnis ...", "Installing {0}. Windows may ask for permission ..."), name); });
         Run("winget", "install --exact --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity --id " + wingetId, Path.GetTempPath());
-        // Neu installierte Programme stehen erst im gespeicherten PATH, nicht im eigenen
+        // Newly installed programs are only in the stored PATH, not in our own
         Environment.SetEnvironmentVariable("PATH",
             Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine) + ";" +
             Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User));
-        if (!Exists(command)) throw new SetupException(name + " wurde installiert, ist aber noch nicht verfügbar. Starte den PC neu und dann dieses Programm nochmal.");
+        if (!Exists(command)) throw new SetupException(string.Format(T("{0} wurde installiert, ist aber noch nicht verfügbar. Starte den PC neu und dann dieses Programm nochmal.", "{0} was installed but is not available yet. Restart your PC, then run this program again."), name));
     }
 
     static bool Exists(string command) {
@@ -374,7 +388,7 @@ class InstallerForm : Form {
             process.BeginErrorReadLine();
             process.WaitForExit();
             current = null;
-            if (process.ExitCode != 0) throw new SetupException("„" + file + "“ ist fehlgeschlagen (Code " + process.ExitCode + "). Unter „Details anzeigen“ steht, warum.");
+            if (process.ExitCode != 0) throw new SetupException(string.Format(T("„{0}“ ist fehlgeschlagen (Code {1}). Unter „Details anzeigen“ steht, warum.", "“{0}” failed (code {1}). See “Show details” for the reason."), file, process.ExitCode));
         }
         return output.ToString();
     }

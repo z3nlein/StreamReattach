@@ -1,49 +1,53 @@
 # StreamReattach
 
-Ein [Vencord](https://github.com/Vendicated/Vencord)-Plugin für Windows, das deinen Discord-Stream am Leben hält, wenn du den **ganzen Bildschirm** teilst und ein Spiel im echten Fullscreen läuft.
+[Deutsch](README.de.md)
 
-## Das Problem
+A [Vencord](https://github.com/Vendicated/Vencord) plugin for Windows that keeps your Discord stream alive when you share your **entire screen** and a game runs in exclusive fullscreen.
 
-Geht ein OpenGL-Spiel (z. B. Minecraft oder Geometry Dash) in den exklusiven Fullscreen, bekommt Discord vom Bildschirm kein Bild mehr. Der Stream friert ein, obwohl er weiterläuft.
+## The problem
 
-StreamReattach merkt das, schaltet den Stream auf das Spiel um und beim Raustabben oder Beenden wieder zurück auf den Bildschirm. Das Spiel kann im echten Fullscreen bleiben, der Umweg über Borderless ist nicht nötig.
+When an OpenGL game (e.g. Minecraft or Geometry Dash) enters exclusive fullscreen, Discord no longer gets a picture of the screen. The stream freezes even though it is still running.
 
-## Installieren
+StreamReattach notices this, switches the stream to the game, and switches back to the screen when you alt-tab or quit. The game can stay in exclusive fullscreen, so there is no need for borderless.
 
-1. `StreamReattach-Installer.exe` unter **Releases** herunterladen und starten.
-2. Auf **Installieren** klicken und warten.
-3. Discord starten und wie gewohnt den ganzen Bildschirm streamen.
+## Install
 
-Der Installer lädt Vencord aus dem offiziellen Repo nach `%USERPROFILE%\Vencord-StreamReattach`, fügt das Plugin hinzu, baut Vencord und trägt es in Discord ein. Git und Node.js (ab Version 22) werden gebraucht. Fehlen sie, bietet er an, sie über winget zu installieren. Der Ordner muss danach bleiben, weil Discord Vencord von dort lädt.
+1. Download `StreamReattach-Installer.exe` from **Releases** and run it.
+2. Click **Install** and wait.
+3. Start Discord and share your entire screen as usual.
 
-Windows warnt beim Start wahrscheinlich vor einem unbekannten Herausgeber, weil die EXE nicht signiert ist. Du kannst den Code hier lesen und sie selbst bauen.
+The installer downloads Vencord from the official repo to `%USERPROFILE%\Vencord-StreamReattach`, adds the plugin, builds Vencord and installs it into Discord. Git and Node.js (version 22 or newer) are required. If they are missing, it offers to install them with winget. Keep the folder afterwards, Discord loads Vencord from there.
 
-### Schon ein selbst gebautes Vencord?
+The installer is in German on a German Windows and in English everywhere else.
 
-Kopier `src/streamReattach` nach `src/userplugins/` in deinem Vencord-Ordner und bau Vencord neu.
+Windows will probably warn about an unknown publisher because the EXE is not signed. You can read the code here and build it yourself.
 
-### Entfernen
+### Already building Vencord yourself?
 
-Im Ordner `%USERPROFILE%\Vencord-StreamReattach` diesen Befehl ausführen und den Ordner danach löschen:
+Copy `src/streamReattach` into `src/userplugins/` of your Vencord folder and rebuild Vencord.
+
+### Uninstall
+
+Run this command in `%USERPROFILE%\Vencord-StreamReattach`, then delete the folder:
 
 ```
 node scripts/runInstaller.mjs -- -uninstall -branch stable
 ```
 
-## EXE selbst bauen
+## Build the EXE yourself
 
-`build.cmd` doppelklicken. Der nötige C#-Compiler ist bei Windows schon dabei.
+Double-click `build.cmd`. The C# compiler it needs ships with Windows.
 
-## Gut zu wissen
+## Good to know
 
-- Vencord ist kein offizielles Discord-Programm und verstößt gegen Discords Nutzungsbedingungen. Du benutzt es auf eigenes Risiko.
-- Das Plugin startet während des Streams PowerShell im Hintergrund, um das Fullscreen-Spiel zu erkennen. Virenscanner können sich deshalb melden.
-- Getestet ist es bisher nur auf einem PC mit Windows 11 und NVIDIA-Karte.
-- Flackert der Stream, kann es bei NVIDIA helfen, für das Spiel **Vulkan/OpenGL present method** auf **Prefer native** zu stellen.
-- Unterstützt wird nur das normale Discord, nicht PTB oder Canary.
+- Vencord is not an official Discord program and violates Discord's Terms of Service. Use it at your own risk.
+- While you stream, the plugin runs PowerShell in the background to detect the fullscreen game. Antivirus software may flag this.
+- So far it has only been tested on one PC with Windows 11 and an NVIDIA card.
+- If the stream flickers on NVIDIA, setting **Vulkan/OpenGL present method** to **Prefer native** for the game may help.
+- Only the regular Discord is supported, not PTB or Canary.
 
-Dieses Projekt gehört nicht zu Vencord oder Discord. Bitte melde Probleme damit nicht dort. Der Code ist mit Hilfe von KI (Claude Code) entstanden.
+This project is not affiliated with Vencord or Discord. Please do not report problems with it there. The code was written with the help of AI (Claude Code).
 
-## Lizenz
+## License
 
-[GPL-3.0-or-later](LICENSE), wie Vencord.
+[GPL-3.0-or-later](LICENSE), like Vencord.

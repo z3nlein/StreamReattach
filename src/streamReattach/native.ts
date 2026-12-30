@@ -8,17 +8,17 @@ import { ChildProcess, spawn } from "child_process";
 import { createInterface } from "readline";
 
 export interface Monitor {
-    // HMONITOR, dieselbe Zahl wie in Discords "screen-handle:<Zahl>". Windows vergibt sie manchmal neu.
+    // HMONITOR, the same number as in Discord's "screen-handle:<number>". Windows sometimes reassigns it.
     handle: string;
-    // Bleibt immer gleich, z. B. \\.\DISPLAY1
+    // Never changes, e.g. \\.\DISPLAY1
     device: string;
-    // Programm, dessen Fenster den ganzen Monitor ausfüllt, sonst 0
+    // Process whose window fills the whole monitor, otherwise 0
     fullscreenPid: number;
 }
 
 const IDLE_MS = 10_000;
 
-// Läuft nur während eines Streams und endet von selbst, wenn Discord beendet wird.
+// Only runs during a stream and exits on its own when Discord is closed.
 const WATCHER = `
 Add-Type -TypeDefinition @'
 using System;
