@@ -15,7 +15,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("StreamReattach Installer")]
 [assembly: AssemblyProduct("StreamReattach Installer")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
 
 static class Program {
     [STAThread]
