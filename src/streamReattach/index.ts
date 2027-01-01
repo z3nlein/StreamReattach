@@ -57,7 +57,9 @@ function showScreen(handle: string) {
 }
 
 function isFrozen(connectionStats: any[]) {
-    const stats = connectionStats.find(c => c.context === MediaEngineStore.getGoLiveContext())?.stats?.screenshare;
+    const context = MediaEngineStore.getGoLiveContext();
+    // Streams you are watching share the same context but have no screenshare stats
+    const stats = connectionStats.find(c => c.context === context && c.stats?.screenshare)?.stats.screenshare;
     if (!stats) return false;
 
     // In exclusive fullscreen Discord repeats the last frame at full FPS, only these counters stop increasing.
