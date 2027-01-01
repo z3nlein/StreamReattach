@@ -24,6 +24,12 @@ Windows warnt beim Start wahrscheinlich vor einem unbekannten Herausgeber, weil 
 
 Kopier `src/streamReattach` nach `src/userplugins/` in deinem Vencord-Ordner und bau Vencord neu.
 
+### Updates
+
+Ab Version 1.0.3 fragt das Plugin bei jedem Discord-Start auf GitHub nach einem neueren Release. Gibt es eins, kommt ein Hinweis. Installiert wird erst, wenn du darauf klickst: Dann lädt das Plugin den neuen Code aus diesem Repo, baut Vencord neu und bittet um einen Discord-Neustart. Geht dabei etwas schief, stellt es die alte Version wieder her.
+
+Ältere Versionen musst du einmal mit dem neuen Installer aktualisieren.
+
 ### Entfernen
 
 Im Ordner `%USERPROFILE%\Vencord-StreamReattach` diesen Befehl ausführen und den Ordner danach löschen:

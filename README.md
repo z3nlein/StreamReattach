@@ -26,6 +26,12 @@ Windows will probably warn about an unknown publisher because the EXE is not sig
 
 Copy `src/streamReattach` into `src/userplugins/` of your Vencord folder and rebuild Vencord.
 
+### Updates
+
+Since version 1.0.3 the plugin asks GitHub for a newer release each time Discord starts. If there is one, it shows a notification. Nothing is installed until you click it: the plugin then downloads the new code from this repo, rebuilds Vencord and asks you to restart Discord. If anything goes wrong, it goes back to the old version.
+
+Older versions have to be updated once by running the new installer.
+
 ### Uninstall
 
 Run this command in `%USERPROFILE%\Vencord-StreamReattach`, then delete the folder:

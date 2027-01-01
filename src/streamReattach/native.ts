@@ -4,8 +4,19 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { fetchBuffer, fetchJson } from "@main/utils/http";
+import { VENCORD_USER_AGENT } from "@shared/vencordUserAgent";
 import { ChildProcess, spawn } from "child_process";
+import { IpcMainInvokeEvent } from "electron";
+import { readdir, readFile, rm, writeFile } from "fs/promises";
+import { join } from "path";
 import { createInterface } from "readline";
+
+// Has to match the release tag and AssemblyVersion in Installer.cs
+const VERSION = "v1.0.3";
+const REPO = "z3nlein/StreamReattach";
+const TAG_REGEX = /^v\d+\.\d+\.\d+$/;
+const PLUGIN_DIR = join(__dirname, "..", "src", "userplugins", "streamReattach");
 
 export interface Monitor {
     // HMONITOR, the same number as in Discord's "screen-handle:<number>". Windows sometimes reassigns it.
@@ -101,4 +112,55 @@ export function getMonitors() {
 
     if (!watcher) startWatcher();
     return monitors;
+}
+
+type Files = Map<string, Buffer>;
+
+let previousFiles: Files | undefined;
+
+const compareVersions = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
+
+const fetchFromGitHub = (path: string) =>
+    fetchJson<any[]>(`https://api.github.com/repos/${REPO}/${path}`, { headers: { "User-Agent": VENCORD_USER_AGENT } });
+
+async function readPlugin(): Promise<Files> {
+    const names = await readdir(PLUGIN_DIR);
+    return new Map(await Promise.all(names.map(async name => [name, await readFile(join(PLUGIN_DIR, name))] as const)));
+}
+
+async function writePlugin(files: Files) {
+    for (const name of await readdir(PLUGIN_DIR)) {
+        if (!files.has(name)) await rm(join(PLUGIN_DIR, name));
+    }
+    for (const [name, content] of files) await writeFile(join(PLUGIN_DIR, name), content);
+}
+
+// Returns the tag of the newest release if it is newer than this version
+export async function getUpdate(): Promise<string | undefined> {
+    const releases = await fetchFromGitHub("releases");
+    const newest = releases.map(r => r.tag_name as string).filter(tag => TAG_REGEX.test(tag)).sort(compareVersions).at(-1);
+    return newest && compareVersions(newest, VERSION) > 0 ? newest : undefined;
+}
+
+export async function installUpdate(_event: IpcMainInvokeEvent, tag: string) {
+    if (!TAG_REGEX.test(tag)) throw new Error(`Invalid version ${tag}`);
+
+    const names = (await fetchFromGitHub(`contents/src/streamReattach?ref=${tag}`)).map(file => file.name as string);
+    if (!names.includes("index.ts") || names.some(name => !/^\w+\.tsx?$/.test(name))) throw new Error(`Unexpected files in ${tag}: ${names}`);
+
+    // Download everything before touching the installed files
+    const files: Files = new Map(await Promise.all(names.map(async name =>
+        [name, await fetchBuffer(`https://raw.githubusercontent.com/${REPO}/${tag}/src/streamReattach/${name}`)] as const
+    )));
+
+    previousFiles = await readPlugin();
+    await writePlugin(files);
+}
+
+// Returns whether there was anything to restore
+export async function restorePreviousVersion() {
+    if (!previousFiles) return false;
+    await writePlugin(previousFiles);
+    previousFiles = undefined;
+    return true;
 }

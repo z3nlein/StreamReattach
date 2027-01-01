@@ -4,7 +4,9 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { showNotification } from "@api/Notifications";
 import { Logger } from "@utils/Logger";
+import { relaunch } from "@utils/native";
 import definePlugin, { PluginNative } from "@utils/types";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
 import { FluxDispatcher, MediaEngineStore, RunningGameStore, showToast } from "@webpack/common";
@@ -24,6 +26,7 @@ let activeGame: { pid: number; source: string; } | undefined;
 let lastFrames: number | undefined;
 let badTicks = 0;
 let busy = false;
+let updateTimer: NodeJS.Timeout | undefined;
 
 const getSource = () => MediaEngineStore.getGoLiveSource()?.desktopSource?.id;
 
@@ -113,6 +116,49 @@ function keepStreamAlive(event: any) {
         && getSource() === activeGame.source;
 }
 
+async function buildVencord() {
+    const res = await VencordNative.updater.applyUpdate();
+    if (!res.ok) throw res.error;
+    if (!res.value) throw new Error("Failed to build Vencord");
+}
+
+async function installUpdate(version: string) {
+    showToast({ text: `Installing StreamReattach ${version}...` });
+    try {
+        await Native.installUpdate(version);
+        await buildVencord();
+    } catch (e) {
+        logger.error("Failed to install the update", e);
+        if (await Native.restorePreviousVersion()) await buildVencord();
+        return showNotification({
+            title: "StreamReattach update failed",
+            body: "You still have the old version. Click here to download the new installer instead",
+            permanent: true,
+            noPersist: true,
+            onClick: () => VencordNative.native.openExternal("https://github.com/z3nlein/StreamReattach/releases")
+        });
+    }
+    showNotification({
+        title: `StreamReattach ${version} is installed`,
+        body: "Click here to restart Discord",
+        permanent: true,
+        noPersist: true,
+        onClick: relaunch
+    });
+}
+
+async function checkForUpdate() {
+    const version = await Native.getUpdate();
+    if (!version) return;
+    showNotification({
+        title: `StreamReattach ${version} is available`,
+        body: "Click here to update",
+        permanent: true,
+        noPersist: true,
+        onClick: () => installUpdate(version).catch(e => logger.error("Failed to restore the old version", e))
+    });
+}
+
 export default definePlugin({
     name: "StreamReattach",
     description: "Keeps your screen share alive in fullscreen games by switching the stream to the game and back to the screen afterwards",
@@ -135,9 +181,12 @@ export default definePlugin({
 
     start() {
         FluxDispatcher.addInterceptor(keepStreamAlive);
+        // Notifications only work once Discord has finished loading
+        updateTimer = setTimeout(() => checkForUpdate().catch(e => logger.error("Failed to check for updates", e)), 10_000);
     },
 
     stop() {
+        clearTimeout(updateTimer);
         const interceptors: unknown[] = (FluxDispatcher as any)._interceptors;
         interceptors.splice(interceptors.indexOf(keepStreamAlive), 1);
         reset();
