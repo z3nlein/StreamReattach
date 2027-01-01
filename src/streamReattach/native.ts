@@ -13,7 +13,7 @@ import { join } from "path";
 import { createInterface } from "readline";
 
 // Has to match the release tag and AssemblyVersion in Installer.cs
-const VERSION = "v1.0.3";
+const VERSION = "v1.0.4";
 const REPO = "z3nlein/StreamReattach";
 const TAG_REGEX = /^v\d+\.\d+\.\d+$/;
 const PLUGIN_DIR = join(__dirname, "..", "src", "userplugins", "streamReattach");

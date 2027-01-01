@@ -40,6 +40,16 @@ Run this command in `%USERPROFILE%\Vencord-StreamReattach`, then delete the fold
 node scripts/runInstaller.mjs -- -uninstall -branch stable
 ```
 
+## Stream stays black or frozen?
+
+With some OpenGL games Discord cannot record the game itself either, so switching to it does not help. On NVIDIA cards, this may fix it:
+
+1. Start the game, then open the installer and click **Stream stays black?**. You do not have to install anything again.
+2. Select the game, keep **DXGI** selected and click **Save**.
+3. Restart the game and share your entire screen.
+
+This changes **Vulkan/OpenGL present method** in the NVIDIA settings for this one game. It may add some input delay. You can switch it back in the same window.
+
 ## Build the EXE yourself
 
 Double-click `build.cmd`. The C# compiler it needs ships with Windows.
@@ -48,8 +58,9 @@ Double-click `build.cmd`. The C# compiler it needs ships with Windows.
 
 - Vencord is not an official Discord program and violates Discord's Terms of Service. Use it at your own risk.
 - While you stream, the plugin runs PowerShell in the background to detect the fullscreen game. Antivirus software may flag this.
-- So far it has only been tested on one PC with Windows 11 and an NVIDIA card.
-- If the stream flickers on NVIDIA, setting **Vulkan/OpenGL present method** to **Prefer native** for the game may help.
+- So far it has been tested on two Windows PCs, one of them a laptop. AMD cards have not been tested.
+- osu!lazer with the OpenGL renderer still freezes. Try the Direct3D 11 renderer in the osu! settings.
+- If the stream flickers on NVIDIA, selecting **Native** for the game in the same window may help.
 - Only the regular Discord is supported, not PTB or Canary.
 
 This project is not affiliated with Vencord or Discord. Please do not report problems with it there. The code was written with the help of AI (Claude Code).

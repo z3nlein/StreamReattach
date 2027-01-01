@@ -15,7 +15,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("StreamReattach Installer")]
 [assembly: AssemblyProduct("StreamReattach Installer")]
-[assembly: AssemblyVersion("1.0.3.0")]
+[assembly: AssemblyVersion("1.0.4.0")]
 
 static class Program {
     [STAThread]
@@ -57,7 +57,7 @@ class InstallerForm : Form {
     const int CompactHeight = 520, DetailsHeight = 200;
     static readonly bool German = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
 
-    static readonly Color Back = Color.FromArgb(24, 26, 32), Surface = Color.FromArgb(35, 38, 47), TextColor = Color.FromArgb(240, 241, 245),
+    internal static readonly Color Back = Color.FromArgb(24, 26, 32), Surface = Color.FromArgb(35, 38, 47), TextColor = Color.FromArgb(240, 241, 245),
         Muted = Color.FromArgb(160, 165, 178), Accent = Color.FromArgb(45, 190, 165), Error = Color.FromArgb(255, 115, 115);
     static readonly string[] StepNames = {
         T("Git und Node.js prüfen", "Check Git and Node.js"),
@@ -83,7 +83,7 @@ class InstallerForm : Form {
     [DllImport("dwmapi.dll")]
     static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
-    static string T(string german, string english) { return German ? german : english; }
+    internal static string T(string german, string english) { return German ? german : english; }
 
     public InstallerForm(string dir, bool buildOnly) {
         this.dir = dir;
@@ -127,6 +127,10 @@ class InstallerForm : Form {
         copyLink.TextAlign = ContentAlignment.TopRight;
         copyLink.Visible = false;
         copyLink.LinkClicked += delegate { if (log.TextLength > 0) Clipboard.SetText(log.Text); };
+        LinkLabel nvidiaLink = AddLink(T("Stream bleibt schwarz?", "Stream stays black?"), 178, 478, 164);
+        nvidiaLink.TextAlign = ContentAlignment.TopCenter;
+        nvidiaLink.Visible = Nvidia.IsAvailable();
+        nvidiaLink.LinkClicked += delegate { using (PresentMethodForm form = new PresentMethodForm()) form.ShowDialog(this); };
         log = new TextBox { Bounds = new Rectangle(28, CompactHeight - 10, 464, DetailsHeight - 10), Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BackColor = Surface, ForeColor = Muted, BorderStyle = BorderStyle.None, Font = new Font("Consolas", 8.25f), Visible = false };
         Controls.Add(log);
 
@@ -145,8 +149,12 @@ class InstallerForm : Form {
 
     protected override void OnHandleCreated(EventArgs e) {
         base.OnHandleCreated(e);
+        UseDarkTitleBar(Handle);
+    }
+
+    internal static void UseDarkTitleBar(IntPtr window) {
         int dark = 1;
-        DwmSetWindowAttribute(Handle, 20, ref dark, 4);
+        DwmSetWindowAttribute(window, 20, ref dark, 4);
     }
 
     protected override void OnFormClosing(FormClosingEventArgs e) {

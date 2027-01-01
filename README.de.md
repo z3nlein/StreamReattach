@@ -38,6 +38,16 @@ Im Ordner `%USERPROFILE%\Vencord-StreamReattach` diesen Befehl ausführen und de
 node scripts/runInstaller.mjs -- -uninstall -branch stable
 ```
 
+## Stream bleibt schwarz oder eingefroren?
+
+Bei manchen OpenGL-Spielen kann Discord auch das Spiel selbst nicht aufnehmen, dann hilft das Umschalten nichts. Mit einer NVIDIA-Karte kann das helfen:
+
+1. Spiel starten, dann den Installer öffnen und auf **Stream bleibt schwarz?** klicken. Neu installieren musst du nichts.
+2. Das Spiel auswählen, **DXGI** ausgewählt lassen und auf **Speichern** klicken.
+3. Das Spiel neu starten und den ganzen Bildschirm streamen.
+
+Das ändert die **Vulkan/OpenGL-Präsentationsmethode** in den NVIDIA-Einstellungen nur für dieses eine Spiel. Es kann etwas Input Delay kosten. Zurückstellen kannst du es im selben Fenster.
+
 ## EXE selbst bauen
 
 `build.cmd` doppelklicken. Der nötige C#-Compiler ist bei Windows schon dabei.
@@ -46,8 +56,9 @@ node scripts/runInstaller.mjs -- -uninstall -branch stable
 
 - Vencord ist kein offizielles Discord-Programm und verstößt gegen Discords Nutzungsbedingungen. Du benutzt es auf eigenes Risiko.
 - Das Plugin startet während des Streams PowerShell im Hintergrund, um das Fullscreen-Spiel zu erkennen. Virenscanner können sich deshalb melden.
-- Getestet ist es bisher nur auf einem PC mit Windows 11 und NVIDIA-Karte.
-- Flackert der Stream, kann es bei NVIDIA helfen, für das Spiel **Vulkan/OpenGL present method** auf **Prefer native** zu stellen.
+- Getestet ist es bisher auf zwei Windows-PCs, einer davon ein Laptop. AMD-Karten sind nicht getestet.
+- osu!lazer mit dem OpenGL-Renderer friert weiterhin ein. Probier in den osu!-Einstellungen den Renderer Direct3D 11.
+- Flackert der Stream, kann es bei NVIDIA helfen, für das Spiel im selben Fenster **Nativ** auszuwählen.
 - Unterstützt wird nur das normale Discord, nicht PTB oder Canary.
 
 Dieses Projekt gehört nicht zu Vencord oder Discord. Bitte melde Probleme damit nicht dort. Der Code ist mit Hilfe von KI (Claude Code) entstanden.
